@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Справочник частых ошибок Python (IDLE)</title>
+<style>
+  :root {
+    --bg: #eef2f7;
+    --surface: #ffffff;
+    --ink: #1b2430;
+    --muted: #5b6776;
+    --line: #d5dce6;
+    --blue: #306998;
+    --blue-dark: #1f4a70;
+    --yellow: #ffd43b;
+    --err: #b3261e;
+    --err-bg: #fdecea;
+    --ok: #1d6b3a;
+    --ok-bg: #e6f4ea;
+    --shell-bg: #f7f9fc;
+    --radius: 10px;
+    --mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace;
+    --sans: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11171f;
+      --surface: #1a222d;
+      --ink: #e6ebf2;
+      --muted: #97a3b3;
+      --line: #2c3746;
+      --blue: #6fa6d6;
+      --blue-dark: #8dbbe4;
+      --err: #ff8a80;
+      --err-bg: #3a1f1d;
+      --ok: #7fd49a;
+      --ok-bg: #173324;
+      --shell-bg: #141b24;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+  /* Шапка */
+  header.top {
+    background: var(--blue);
+    color: #fff;
+    border-bottom: 5px solid var(--yellow);
+  }
+  header.top .wrap { padding-top: 40px; padding-bottom: 34px; }
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.6rem, 4.5vw, 2.5rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  header.top p { margin: 0; max-width: 60ch; color: #dbe8f4; font-size: 1.05rem; }
+  .prompt {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 8px 14px;
+    background: rgba(0,0,0,.25);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: .92rem;
+    color: #fff;
+  }
+  .prompt b { color: var(--yellow); font-weight: 600; }
+
+  main { padding: 28px 0 56px; }
+
+  /* Форма */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 24px;
+  }
+  .panel h2 { margin: 0 0 14px; font-size: 1.2rem; }
+  .field { margin-bottom: 14px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: .88rem; }
+  input[type="text"], input[type="search"], textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+  }
+  textarea { font-family: var(--mono); font-size: .92rem; min-height: 130px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible {
+    outline: 3px solid var(--yellow);
+    outline-offset: 1px;
+    border-color: var(--blue);
+  }
+  button.primary {
+    background: var(--blue);
+    color: #fff;
+    border: 0;
+    padding: 11px 24px;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary:hover { background: var(--blue-dark); }
+  button.primary:disabled { opacity: .6; cursor: wait; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) button.primary { background: #2f6aa0; }
+  }
+
+  .msg {
+    display: none;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: .95rem;
+  }
+  .msg.show { display: block; }
+  .msg.error { background: var(--err-bg); color: var(--err); border: 1px solid var(--err); }
+  .msg.success { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+
+  /* Панель списка */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .toolbar .search { flex: 1 1 260px; }
+  .counter { color: var(--muted); font-size: .95rem; white-space: nowrap; }
+  .counter strong { color: var(--ink); }
+
+  .list { display: grid; gap: 14px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--yellow);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card h3 {
+    margin: 0;
+    padding: 14px 18px 4px;
+    font-size: 1.1rem;
+    font-family: var(--mono);
+    color: var(--blue-dark);
+    word-break: break-word;
+  }
+  .card .meta { padding: 0 18px 10px; color: var(--muted); font-size: .82rem; }
+  .card pre {
+    margin: 0;
+    padding: 14px 18px;
+    background: var(--shell-bg);
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: .9rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-x: auto;
+  }
+  mark { background: var(--yellow); color: #1b2430; padding: 0 2px; border-radius: 2px; }
+
+  .empty {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+    border: 2px dashed var(--line);
+    border-radius: var(--radius);
+  }
+  .loading { text-align: center; padding: 28px; color: var(--muted); }
+
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 0 20px 32px; }
+
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Справочник частых ошибок Python (IDLE)</h1>
+    <p>Тип ошибки, её причина и пример исправления. Записи хранятся в базе данных и доступны всем, кто открыл страницу.</p>
+    <div class="prompt">&gt;&gt;&gt; <b>int</b>("abc") &nbsp;→&nbsp; ValueError</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="panel" aria-labelledby="form-title">
+    <h2 id="form-title">Добавить новую запись</h2>
+    <form id="addForm" novalidate>
+      <div class="field">
+        <label for="title">Тип ошибки <span class="hint">(например, TypeError)</span></label>
+        <input type="text" id="title" maxlength="120" autocomplete="off" placeholder="TypeError">
+      </div>
+      <div class="field">
+        <label for="details">Причина и пример исправления</label>
+        <textarea id="details" placeholder="Причина: сложение строки и числа.&#10;Было:  print('Возраст: ' + 25)&#10;Стало: print('Возраст: ' + str(25))"></textarea>
+      </div>
+      <button type="submit" class="primary" id="addBtn">Добавить</button>
+      <div id="formMsg" class="msg" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="list-title">
+    <h2 id="list-title" style="margin:0 0 12px;font-size:1.2rem">Записи справочника</h2>
+    <div class="toolbar">
+      <div class="search">
+        <label for="search" class="hint" style="position:absolute;left:-9999px">Поиск по записям</label>
+        <input type="search" id="search" placeholder="Поиск по типу ошибки или описанию…" autocomplete="off">
+      </div>
+      <div class="counter" id="counter" aria-live="polite">Всего записей: <strong>0</strong></div>
+    </div>
+    <div id="listMsg" class="msg" role="alert"></div>
+    <div id="list" class="list"></div>
+  </section>
+
+</main>
+
+<footer>Справочник ошибок Python · данные хранятся в Supabase</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ---- Параметры подключения к Supabase ----
+  var SUPABASE_URL = 'https://upcpqzxoenhikbqbnyvy.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_ulObzv7NZvBITqK5WV4QBQ_oRNQWZJ5';
+  var TABLE = 'items';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var listEl = $('list'), counterEl = $('counter'), searchEl = $('search');
+  var formMsg = $('formMsg'), listMsg = $('listMsg');
+  var titleEl = $('title'), detailsEl = $('details'), addBtn = $('addBtn');
+
+  var allItems = [];
+  var client = null;
+
+  // ---- Вспомогательные функции ----
+  function showMsg(el, text, type) {
+    el.textContent = text;
+    el.className = 'msg show ' + (type || 'error');
+  }
+  function hideMsg(el) { el.className = 'msg'; el.textContent = ''; }
+
+  function humanError(err) {
+    if (!err) return 'Неизвестная ошибка.';
+    var m = (err.message || '').toLowerCase();
+    var code = err.code || '';
+    if (m.indexOf('failed to fetch') !== -1 || m.indexOf('networkerror') !== -1 || m.indexOf('network') !== -1)
+      return 'Не удалось связаться с сервером. Проверьте подключение к интернету и попробуйте ещё раз.';
+    if (code === '42501' || m.indexOf('row-level security') !== -1 || m.indexOf('permission denied') !== -1)
+      return 'Доступ запрещён. В Supabase включите Row Level Security для таблицы items и добавьте политики SELECT и INSERT для роли anon.';
+    if (code === '42P01' || code === 'PGRST205' || m.indexOf('does not exist') !== -1 || m.indexOf('could not find the table') !== -1)
+      return 'Таблица items не найдена. Создайте её в Supabase со столбцами id, title и details.';
+    if (code === 'PGRST301' || m.indexOf('jwt') !== -1 || m.indexOf('invalid api key') !== -1 || m.indexOf('apikey') !== -1)
+      return 'Ключ доступа не принят. Проверьте SUPABASE_KEY.';
+    return 'Ошибка базы данных: ' + (err.message || 'без описания') + '.';
+  }
+
+  function highlight(parent, text, query) {
+    // безопасная подсветка: только через DOM-узлы, без innerHTML
+    if (!query) { parent.appendChild(document.createTextNode(text)); return; }
+    var lower = text.toLowerCase(), q = query.toLowerCase(), pos = 0, idx;
+    while ((idx = lower.indexOf(q, pos)) !== -1) {
+      if (idx > pos) parent.appendChild(document.createTextNode(text.slice(pos, idx)));
+      var mk = document.createElement('mark');
+      mk.textContent = text.slice(idx, idx + q.length);
+      parent.appendChild(mk);
+      pos = idx + q.length;
+    }
+    if (pos < text.length) parent.appendChild(document.createTextNode(text.slice(pos)));
+  }
+
+  // ---- Отрисовка ----
+  function render() {
+    var q = searchEl.value.trim();
+    var ql = q.toLowerCase();
+    var shown = allItems.filter(function (it) {
+      if (!ql) return true;
+      return (it.title || '').toLowerCase().indexOf(ql) !== -1 ||
+             (it.details || '').toLowerCase().indexOf(ql) !== -1;
+    });
+
+    counterEl.textContent = '';
+    counterEl.appendChild(document.createTextNode(q ? 'Найдено: ' : 'Всего записей: '));
+    var s = document.createElement('strong');
+    s.textContent = q ? shown.length + ' из ' + allItems.length : String(allItems.length);
+    counterEl.appendChild(s);
+
+    listEl.textContent = '';
+    if (!shown.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = allItems.length
+        ? 'Ничего не найдено. Измените поисковый запрос.'
+        : 'Пока нет ни одной записи. Добавьте первую ошибку с помощью формы выше.';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    shown.forEach(function (it) {
+      var card = document.createElement('article');
+      card.className = 'card';
+
+      var h = document.createElement('h3');
+      highlight(h, it.title || '', q);
+      card.appendChild(h);
+
+      var pre = document.createElement('pre');
+      highlight(pre, it.details || '', q);
+      card.appendChild(pre);
+
+      listEl.appendChild(card);
+    });
+  }
+
+  // ---- Загрузка ----
+  async function loadItems() {
+    hideMsg(listMsg);
+    listEl.innerHTML = '<div class="loading">Загрузка записей…</div>';
+    try {
+      var res = await client.from(TABLE).select('id, title, details').order('id', { ascending: false });
+      if (res.error) throw res.error;
+      allItems = res.data || [];
+      render();
+    } catch (err) {
+      listEl.textContent = '';
+      showMsg(listMsg, 'Не удалось загрузить записи. ' + humanError(err), 'error');
+    }
+  }
+
+  // ---- Добавление ----
+  async function addItem(e) {
+    e.preventDefault();
+    hideMsg(formMsg);
+    var title = titleEl.value.trim();
+    var details = detailsEl.value.trim();
+
+    if (!title) { showMsg(formMsg, 'Укажите тип ошибки, например TypeError.', 'error'); titleEl.focus(); return; }
+    if (!details) { showMsg(formMsg, 'Опишите причину ошибки и пример исправления.', 'error'); detailsEl.focus(); return; }
+
+    addBtn.disabled = true;
+    addBtn.textContent = 'Добавление…';
+    try {
+      var res = await client.from(TABLE).insert([{ title: title, details: details }]).select('id, title, details');
+      if (res.error) throw res.error;
+      if (res.data && res.data.length) allItems.unshift(res.data[0]);
+      else await loadItems();
+      titleEl.value = '';
+      detailsEl.value = '';
+      searchEl.value = '';
+      render();
+      showMsg(formMsg, 'Запись добавлена.', 'success');
+      titleEl.focus();
+    } catch (err) {
+      showMsg(formMsg, 'Не удалось добавить запись. ' + humanError(err), 'error');
+    } finally {
+      addBtn.disabled = false;
+      addBtn.textContent = 'Добавить';
+    }
+  }
+
+  // ---- Запуск ----
+  function init() {
+    if (!window.supabase || !window.supabase.createClient) {
+      showMsg(listMsg, 'Не удалось загрузить библиотеку Supabase. Проверьте интернет-соединение и обновите страницу.', 'error');
+      addBtn.disabled = true;
+      return;
+    }
+    client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    $('addForm').addEventListener('submit', addItem);
+    searchEl.addEventListener('input', render);
+    loadItems();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
